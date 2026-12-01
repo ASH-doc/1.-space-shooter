@@ -122,6 +122,19 @@ html[data-era="0"] .btn.pri{font-weight:400}
 .chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 14px}
 .chb{min-height:54px;padding:6px 2px;border-radius:min(var(--rad),12px);border:var(--bw) solid var(--edge);background:var(--btn);color:var(--muted);cursor:pointer;display:grid;gap:2px;place-items:center;font:500 13px/1.1 var(--fb)}
 html[data-era="1"] .chb{font-size:15px}
+.chb{position:relative;padding:4px 4px 7px;align-content:start;justify-items:center;place-items:initial;overflow:hidden}
+.chb img,.chb .ph{display:block;width:100%;aspect-ratio:540/780;object-fit:cover;background:#000;border-radius:max(0px,calc(min(var(--rad),12px) - 4px));transition:filter .3s}
+.chb b,.chb span{justify-self:center}
+.chb.locked img{filter:grayscale(.9) brightness(.5)}
+.chb.locked.on img{filter:grayscale(.25) brightness(.85)}
+.chb .lk{position:absolute;top:18%;left:50%;transform:translateX(-50%);width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;color:#fff}
+.chb .lk svg{width:13px;height:13px;fill:currentColor}
+.chnote{font-size:13px;color:var(--muted);margin:-4px 0 12px;min-height:1.3em;text-align:left}
+html[data-era="1"] .chnote{font-size:17px}
+#startBtn:disabled{background:var(--btn);color:var(--muted);border-color:var(--edge);box-shadow:none;opacity:1}
+.eras li img{flex:none;width:44px;aspect-ratio:540/780;object-fit:cover;border-radius:4px;background:#000}
+.eras li.locked img{filter:grayscale(.9) brightness(.5)}
+.eras li em{font-style:normal;color:var(--gold)}
 .chb b{font:700 16px var(--fd);color:var(--ink)}
 html[data-era="1"] .chb b,html[data-era="0"] .chb b{font-weight:400;font-size:13px}
 .chb.on{border-color:var(--acc);color:var(--ink);box-shadow:0 0 0 1px var(--acc),0 0 16px color-mix(in srgb,var(--acc) 35%,transparent)}
@@ -164,7 +177,7 @@ html[data-era="0"] .box h3{font-weight:400}
 .pw li{display:flex;gap:12px;align-items:center}
 .pw i{flex:none;width:10px;height:10px;border-radius:2px;transform:rotate(45deg);background:currentColor;box-shadow:0 0 10px currentColor}
 .pw b,.eras strong{color:var(--ink);font-weight:600}
-.eras li{display:flex;gap:12px;align-items:baseline;padding:6px 8px;border-radius:min(var(--rad),10px);transition:background-color .4s}
+.eras li{display:flex;gap:12px;align-items:center;padding:6px 8px;border-radius:min(var(--rad),10px);transition:background-color .4s}
 .eras li>b{flex:none;font:700 14px var(--fd);color:var(--acc);width:1.4em}
 .eras li.on{background:rgba(255,255,255,.09);background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--ink)}
 .small{font-size:13px;color:var(--muted);margin:12px 0 0}
@@ -193,6 +206,7 @@ html[data-era="1"] .small{font-size:17px}
         <p>Twenty waves make a chapter, with a mini-boss every fifth wave. Beat the chapter boss on wave 20 and the whole machine jumps to the next era.</p>
         <p class="lbl">Start at chapter</p>
         <div class="chapters" id="chapters"></div>
+        <p class="chnote" id="chNote" aria-live="polite"></p>
         <button class="btn pri wide" id="startBtn">Launch</button>
         <ol class="board" id="boardTitle"></ol>
         <label class="check"><input type="checkbox" id="persist"> Remember scores and chapters on this device</label>
@@ -1025,12 +1039,17 @@ function hud(){
   if(hudCache.lives!==lives){hudCache.lives=lives;$('#hLives').innerHTML=Array.from({length:Math.max(0,lives)},()=>`<svg viewBox="-26 -28 52 52"><path d="${SHIP}"/></svg>`).join('')}
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const THUMB=[],LOCK='<svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg>';
+let viewCh=0;
+const unlocked=()=>allOpen?4:clamp(opts.maxCh|0,0,4);
 function renderEras(){
-  const unl=allOpen?4:clamp(opts.maxCh|0,0,4);
-  const box=$('#chapters');
-  if(box.dataset.u!==String(unl)){box.dataset.u=String(unl);box.innerHTML=ERAS.map((e,i)=>`<button class="chb" data-c="${i}" ${i>unl?'disabled':''}><b>${i+1}</b><span>${i>unl?'Locked':e.name.replace(' age','')}</span></button>`).join('')}
-  box.querySelectorAll('.chb').forEach(b=>{const on=+b.dataset.c===selCh;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
-  $('#eraList').innerHTML=ERAS.map((e,i)=>`<li class="${i===era?'on':''}"><b>${i+1}</b><span><strong>${e.name}</strong>: ${e.desc}</span></li>`).join('');
+  const unl=unlocked(),box=$('#chapters'),key=unl+'|'+THUMB.filter(Boolean).length;
+  if(box.dataset.u!==key){box.dataset.u=key;box.innerHTML=ERAS.map((e,i)=>{const lock=i>unl;return`<button class="chb${lock?' locked':''}" data-c="${i}" aria-label="Chapter ${i+1}, ${e.name}${lock?', locked: preview only':''}">${THUMB[i]?`<img src="${THUMB[i]}" alt="">`:'<i class="ph"></i>'}<b>${i+1}</b><span>${e.name.replace(' age','')}</span>${lock?`<em class="lk" aria-hidden="true">${LOCK}</em>`:''}</button>`}).join('')}
+  box.querySelectorAll('.chb').forEach(b=>{const on=+b.dataset.c===viewCh;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
+  const lockedView=viewCh>unl,sb=$('#startBtn');sb.disabled=lockedView;
+  sb.textContent=lockedView?`Locked · reach chapter ${viewCh+1} to unlock`:`Launch chapter ${selCh+1}`;
+  $('#chNote').textContent=lockedView?`Preview of the ${ERAS[viewCh].name}. Beat chapter ${viewCh}'s Dreadnought to play it.`:`${ERAS[viewCh].name}: ${ERAS[viewCh].desc}.`;
+  $('#eraList').innerHTML=ERAS.map((e,i)=>`<li class="${i===era?'on':''}${i>unl?' locked':''}">${THUMB[i]?`<img src="${THUMB[i]}" alt="">`:''}<b>${i+1}</b><span><strong>${e.name}</strong>${i>unl?' <em>· locked</em>':''}: ${e.desc}</span></li>`).join('');
 }
 
 /* ---------- flow ---------- */
@@ -1067,7 +1086,7 @@ function nextWave(){
 }
 function pause(){if(state!=='play')return;state='pause';$('#pLine').textContent=`Chapter ${chOf(wave)+1} (${T.name}) · wave ${cwOf(wave)} of 20 · score ${score.toLocaleString()}`;ptr.on=false;show('ovPause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
-function toTitle(){state='title';P.multiT=P.shieldT=P.speedT=P.rapidT=0;P.multi=1;P.over=false;P.alive=true;bannerT=0;enemies=[];ebullets=[];bullets=[];pickups=[];boss=null;renderBoards();renderEras();setEra(selCh,true);show('ovTitle')}
+function toTitle(){state='title';P.multiT=P.shieldT=P.speedT=P.rapidT=0;P.multi=1;P.over=false;P.alive=true;bannerT=0;enemies=[];ebullets=[];bullets=[];pickups=[];boss=null;viewCh=selCh;renderBoards();setEra(selCh,true);renderEras();show('ovTitle')}
 let lastEntry=null;
 function gameOver(){
   state='over';$('#oScore').textContent=score.toLocaleString();
@@ -1223,7 +1242,7 @@ function drawUI(){
     else{const g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.7);g.addColorStop(0,'rgba(255,40,80,0)');g.addColorStop(1,`rgba(255,40,80,${.45*hurtFx})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
 }
 
-function render(){
+function renderScene(){
   ctx.setTransform(k,0,0,k,0,0);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.imageSmoothingEnabled=!T.pixel;
   T.bg();
   const sm=reduce?.3:1;ctx.save();if(shake>.3){const dx=rnd(-1,1)*shake*sm,dy=rnd(-1,1)*shake*sm;ctx.translate(T.pixel?sn(dx):dx,T.pixel?sn(dy):dy)}
@@ -1238,9 +1257,8 @@ function render(){
   if(T.bloom&&opts.fx!=='low')bloom();
   ctx.setTransform(k,0,0,k,0,0);
   T.post();
-  drawUI();
-  drawTransition();
 }
+function render(){renderScene();drawUI();drawTransition()}
 
 let last=performance.now();
 function loop(now){
@@ -1261,7 +1279,7 @@ addEventListener('keydown',e=>{
   keys[c]=true;audioInit();if(e.repeat)return;
   if(c==='Escape'||c==='KeyP'){state==='play'?pause():state==='pause'&&resume()}
   else if(c==='KeyM')toggleSound();else if(c==='KeyF')toggleAuto();
-  else if(c==='Enter'||c==='Space'){if(state==='title')newRun();else if(state==='summary')nextWave()}
+  else if(c==='Enter'||c==='Space'){if(state==='title'&&!$('#startBtn').disabled)newRun();else if(state==='summary')nextWave()}
 });
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const c in keys)keys[c]=false;pause()});
@@ -1278,7 +1296,7 @@ $('#startBtn').onclick=()=>{audioInit();newRun()};
 $('#pauseBtn').onclick=()=>{state==='play'?pause():resume()};
 $('#resumeBtn').onclick=resume;$('#soundBtn').onclick=toggleSound;$('#autoBtn').onclick=toggleAuto;$('#fxBtn').onclick=toggleFx;
 $('#restartBtn').onclick=newRun;$('#quitBtn').onclick=toTitle;$('#nextBtn').onclick=nextWave;$('#againBtn').onclick=newRun;$('#titleBtn').onclick=toTitle;
-$('#chapters').addEventListener('click',e=>{const b=e.target.closest('.chb');if(!b||b.disabled)return;audioInit();selCh=+b.dataset.c;opts.selCh=selCh;saveOpts();setEra(selCh,true);renderEras()});
+$('#chapters').addEventListener('click',e=>{const b=e.target.closest('.chb');if(!b)return;audioInit();const c=+b.dataset.c;viewCh=c;if(c<=unlocked()){selCh=c;opts.selCh=c;saveOpts()}setEra(c,true);renderEras()});
 const pc=$('#persist');pc.checked=opts.persist;
 pc.onchange=()=>{opts.persist=pc.checked;saveOpts();if(opts.persist)saveScores();else store.del('starwake.scores')};
 $('#nameForm').addEventListener('submit',e=>{
@@ -1287,7 +1305,30 @@ $('#nameForm').addEventListener('submit',e=>{
   $('#nameForm').style.display='none';renderBoards();$('#againBtn').focus();
 });
 
-setEra(selCh,false);renderBoards();hud();fit();
+function makeThumbs(){
+  if(cv.width<100){setTimeout(makeThumbs,300);return}
+  const sv={T,era,enemies,ebullets,bullets,pickups,parts,texts,boss,bannerT,transT,state,shake,hurtFx,ripples,warp,P:Object.assign({},P)};
+  const tw=264,th=Math.round(tw*780/540);
+  try{
+    for(let i=0;i<5;i++){
+      T=ERAS[i];if(!T.ready){T.build();T.ready=true}
+      const mkE=(type,x,y,o)=>Object.assign({type,x,y,t:1.3+i*.7,hit:0,ph:x*.02,hp:4,maxhp:6,r:20,vx:-1,kind:0,mt:0},o||{});
+      enemies=[mkE('boss',W/2,205,{kind:[1,2,0,3,1][i],t:2+i}),mkE('swarmer',190,330),mkE('swarmer',228,362),mkE('swarmer',312,362),mkE('swarmer',350,330),mkE('armored',160,282),mkE('strafer',385,295,{vx:1})];
+      ebullets=[{x:225,y:420,vx:-50,vy:210,r:6,src:'boss0'},{x:318,y:432,vx:50,vy:210,r:6,src:'boss1'},{x:372,y:380,vx:-70,vy:220,r:5,src:'strafer'}];
+      bullets=[{x:263,y:490,vx:0,vy:-940,d:1},{x:277,y:490,vx:0,vy:-940,d:1},{x:263,y:440,vx:0,vy:-940,d:1},{x:277,y:440,vx:0,vy:-940,d:1}];
+      pickups=[{x:180,y:470,type:'multi',t:.6}];parts=[];texts=[];boss=null;bannerT=0;transT=0;state='play';shake=0;hurtFx=0;ripples=[{x:270,y:340,t:clock-.3}];warp=1;
+      Object.assign(P,{x:W/2,y:540,vx:0,vy:0,alive:true,inv:0,flash:0,multi:2,multiT:0,shieldT:0,speedT:0,rapidT:0,over:false});
+      ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+      renderScene();
+      const c=mk(tw,th),g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cv,110*k,118*k,320*k,462*k,0,0,tw,th);
+      try{THUMB[i]=c.toDataURL('image/jpeg',.82)}catch(err){THUMB[i]=''}
+    }
+  }catch(err){}
+  ({T,era,enemies,ebullets,bullets,pickups,parts,texts,boss,bannerT,transT,state,shake,hurtFx,ripples,warp}=sv);Object.assign(P,sv.P);
+  render();renderEras();
+}
+viewCh=selCh;setEra(selCh,false);renderBoards();hud();fit();
+setTimeout(makeThumbs,400);
 requestAnimationFrame(loop);
 })();
 </script>
