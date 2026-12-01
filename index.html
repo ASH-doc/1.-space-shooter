@@ -190,7 +190,7 @@ html[data-era="1"] .small{font-size:17px}
     <div class="ov on" id="ovTitle">
       <div class="card">
         <h1>Starwake</h1>
-        <p>Five waves make a chapter. Beat the mini-boss and the whole machine jumps to the next era.</p>
+        <p>Twenty waves make a chapter, with a mini-boss every fifth wave. Beat the chapter boss on wave 20 and the whole machine jumps to the next era.</p>
         <p class="lbl">Start at chapter</p>
         <div class="chapters" id="chapters"></div>
         <button class="btn pri wide" id="startBtn">Launch</button>
@@ -202,7 +202,7 @@ html[data-era="1"] .small{font-size:17px}
     <div class="ov" id="ovPause">
       <div class="card">
         <h2>Paused</h2>
-        <p id="pLine">Chapter 1 · wave 1 of 5</p>
+        <p id="pLine">Chapter 1 · wave 1 of 20</p>
         <div class="col">
           <button class="btn pri wide" id="resumeBtn">Resume</button>
           <button class="btn wide" id="soundBtn">Sound: on</button>
@@ -830,7 +830,7 @@ function bloom(){
 }
 
 /* ---------- era switching ---------- */
-const chOf=w=>Math.floor((w-1)/5),eraOf=w=>chOf(w)%5,cwOf=w=>(w-1)%5+1;
+const CH=20,chOf=w=>Math.floor((w-1)/CH),eraOf=w=>chOf(w)%5,cwOf=w=>(w-1)%CH+1;
 function setEra(i,anim){
   if(i===era)return;
   if(anim&&cv.width>1&&T){SNAP.width=cv.width;SNAP.height=cv.height;SNAP.getContext('2d').drawImage(cv,0,0);transT=TR;sfx.era();
@@ -849,11 +849,11 @@ function drawTransition(){
 /* ---------- game state ---------- */
 let sinceDrop=0;let state='title',score=0,lives=3,wave=1,combo=0,mult=1,bestCombo=0,shake=0,hurtFx=0,clearT=0,overT=0,waveT=0,bannerT=0,bannerTxt='',bannerSub='',sumT=0,boss=null,queue=[],stats={},selCh=clamp(opts.selCh|0,0,4);
 const keys={},ptr={on:false,x:0,y:0,ox:0,oy:0};
-function diff(){const n=wave-1;return{sp:Math.min(1.9,1+n*.07),fire:Math.min(2.7,1+n*.11),gap:Math.max(.26,1.25-n*.07),home:Math.min(1.6,.3+n*.07)}}
+function diff(){const n=wave-1;return{sp:Math.min(1.9,1+n*.035),fire:Math.min(2.7,1+n*.055),gap:Math.max(.26,1.25-n*.035),home:Math.min(1.6,.3+n*.035)}}
 function buildWave(n){
   const q=[],d=diff();
   if(n%5===0){q.push({t:1.6,type:'boss'});for(let i=0;i<8;i++){const x0=rnd(80,W-80);for(let j=0;j<4;j++)q.push({t:9+i*6.5+j*.17,type:'swarmer',x:x0,ph:0,esc:1})}return q}
-  let t=1.4,made=0;const budget=6+n*3;
+  let t=1.4,made=0;const budget=6+Math.round(Math.min(n,45)*2.4);
   while(made<budget){const r=Math.random();
     if(n>=3&&r<.2+Math.min(.12,n*.01)){q.push({t,type:'strafer',x:rnd(60,W-60)});made+=2;t+=d.gap*1.5}
     else if(n>=2&&r<.42){q.push({t,type:'armored',x:rnd(60,W-60)});made+=2;t+=d.gap*1.4}
@@ -863,9 +863,9 @@ function buildWave(n){
 function spawn(s){
   const d=diff();let e;
   if(s.type==='swarmer')e={x:s.x,y:-20,bx:s.x,r:13,hp:1,vy:rnd(150,175)*d.sp,amp:rnd(50,100),ph:s.ph,score:100,drop:.12};
-  else if(s.type==='armored')e={x:s.x,y:-30,r:24,hp:5+Math.floor(wave/2),vy:52*d.sp,score:300,drop:.5,fireT:rnd(1.5,3)};
-  else if(s.type==='strafer')e={x:s.x,y:-24,r:18,hp:3+Math.floor(wave/4),ty:rnd(80,250),vx:(Math.random()<.5?-1:1)*rnd(90,140)*d.sp,score:250,drop:.35,fireT:rnd(.9,1.6),life:rnd(9,13)};
-  else{e={x:W/2,y:-90,r:56,hp:90+wave*14,ty:165,score:5000,fireT:2,pat:0,patT:5.5,burst:0,mt:0};boss=e;banner('Mini-boss','Break its core to finish the chapter')}
+  else if(s.type==='armored')e={x:s.x,y:-30,r:24,hp:5+Math.floor(Math.min(wave,60)/4),vy:52*d.sp,score:300,drop:.5,fireT:rnd(1.5,3)};
+  else if(s.type==='strafer')e={x:s.x,y:-24,r:18,hp:3+Math.floor(Math.min(wave,60)/6),ty:rnd(80,250),vx:(Math.random()<.5?-1:1)*rnd(90,140)*d.sp,score:250,drop:.35,fireT:rnd(.9,1.6),life:rnd(9,13)};
+  else{e={x:W/2,y:-90,r:56,hp:Math.round((90+Math.min(wave,80)*12)*(cwOf(wave)===CH?1.6:1)),ty:165,score:5000,fireT:2,pat:0,patT:5.5,burst:0,mt:0};boss=e;if(cwOf(wave)===CH)banner('Chapter boss','Destroy it to enter the next era');else banner('Mini-boss','Break its core for a rare drop')}
   e.type=s.type;e.maxhp=e.hp;e.t=0;e.hit=0;enemies.push(e);
 }
 function eshot(x,y,a,sp,r,src){ebullets.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r,src})}
@@ -903,7 +903,7 @@ function renderEras(){
 const ovs=['ovTitle','ovPause','ovSummary','ovOver'];
 function show(id){if(!id&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();ovs.forEach(o=>$('#'+o).classList.toggle('on',o===id));const f=id&&$('#'+id+' .btn.pri');if(f)setTimeout(()=>f.focus({preventScroll:true}),30)}
 function newRun(){
-  score=0;lives=3;wave=selCh*5+1;combo=0;mult=1;bestCombo=0;boss=null;shake=0;hurtFx=0;
+  score=0;lives=3;wave=selCh*CH+1;combo=0;mult=1;bestCombo=0;boss=null;shake=0;hurtFx=0;
   Object.assign(P,{x:W/2,y:H-120,vx:0,vy:0,cd:0,inv:1.5,flash:0,multi:1,multiT:0,shieldT:0,speedT:0,rapidT:0,alive:true,over:false});
   bullets=[];ebullets=[];enemies=[];parts=[];pickups=[];texts=[];
   setEra(eraOf(wave),true);startWave();state='play';show(null);hud();
@@ -912,32 +912,32 @@ function startWave(){
   queue=buildWave(wave);waveT=0;clearT=0;stats={kills:0,shots:0,hits:0,damaged:false,best:0};
   const cw=cwOf(wave),ch=chOf(wave);
   if(cw===1)banner('Chapter '+(ch+1),T.name+(wave===1?' · swarmers inbound':''));
-  else if(cw<5)banner(`Wave ${cw} of 5`,wave===2?'Armored hulls join the fight':wave===3?'Strafers will shoot back':'Density and aggression rising');
+  else if(cw%5)banner(`Wave ${cw} of ${CH}`,wave===2?'Armored hulls join the fight':wave===3?'Strafers will shoot back':'Density and aggression rising');
   sfx.wave();
 }
 function endWave(){
   for(const p of pickups)collect(p,true);pickups=[];ebullets=[];
-  const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0,wb=250*wave,fb=stats.damaged?0:500*wave,cw=cwOf(wave),ch=chOf(wave),cb=cw===5?1000*(ch+1):0;
+  const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0,wb=250*wave,fb=stats.damaged?0:500*wave,cw=cwOf(wave),ch=chOf(wave),cb=cw===CH?5000*(ch+1):0;
   score+=wb+fb+cb;
-  $('#sTitle').textContent=cw===5?`Chapter ${ch+1} complete`:`Wave ${cw} of 5 cleared`;
+  $('#sTitle').textContent=cw===CH?`Chapter ${ch+1} complete`:`Wave ${cw} of ${CH} cleared`;
   const rows=[['Kills',stats.kills],['Accuracy',acc+'%'],['Best chain',stats.best],['Wave bonus','+'+wb.toLocaleString()],['Flawless bonus',fb?'+'+fb.toLocaleString():'took damage']];
   if(cb)rows.push(['Chapter bonus','+'+cb.toLocaleString()]);rows.push(['Score',score.toLocaleString()]);
   $('#sRows').innerHTML=rows.map((r,i)=>`<tr${i===rows.length-1?' class="tot"':''}><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
-  $('#nextBtn').textContent=cw===5?`Enter chapter ${ch+2}: ${ERAS[(ch+1)%5].name}`:'Next wave';
-  state='summary';sumT=cw===5?8:6;show('ovSummary');hud();
+  $('#nextBtn').textContent=cw===CH?`Enter chapter ${ch+2}: ${ERAS[(ch+1)%5].name}`:'Next wave';
+  state='summary';sumT=cw===CH?8:6;show('ovSummary');hud();
 }
 function nextWave(){
   if(state!=='summary')return;wave++;
   const ch=chOf(wave);if(ch>(opts.maxCh|0)){opts.maxCh=ch;saveOpts()}
   setEra(eraOf(wave),true);startWave();state='play';show(null);hud();
 }
-function pause(){if(state!=='play')return;state='pause';$('#pLine').textContent=`Chapter ${chOf(wave)+1} (${T.name}) · wave ${cwOf(wave)} of 5 · score ${score.toLocaleString()}`;ptr.on=false;show('ovPause')}
+function pause(){if(state!=='play')return;state='pause';$('#pLine').textContent=`Chapter ${chOf(wave)+1} (${T.name}) · wave ${cwOf(wave)} of 20 · score ${score.toLocaleString()}`;ptr.on=false;show('ovPause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 function toTitle(){state='title';P.multiT=P.shieldT=P.speedT=P.rapidT=0;P.multi=1;P.over=false;P.alive=true;bannerT=0;enemies=[];ebullets=[];bullets=[];pickups=[];boss=null;renderBoards();renderEras();setEra(selCh,true);show('ovTitle')}
 let lastEntry=null;
 function gameOver(){
   state='over';$('#oScore').textContent=score.toLocaleString();
-  $('#oLine').textContent=`Reached chapter ${chOf(wave)+1}, wave ${cwOf(wave)} of 5 · best chain ${bestCombo}`;
+  $('#oLine').textContent=`Reached chapter ${chOf(wave)+1}, wave ${cwOf(wave)} of 20 · best chain ${bestCombo}`;
   const q=score>0&&(scores.length<8||score>scores[scores.length-1].s);
   $('#nameForm').style.display=q?'flex':'none';$('#nameIn').value=opts.name||'';
   lastEntry=null;renderBoards();show('ovOver');setTimeout(()=>(q?$('#nameIn'):$('#againBtn')).focus({preventScroll:true}),40);
@@ -1039,9 +1039,9 @@ function update(dt){
   enemies=enemies.filter(e=>!e.dead&&!e.gone);
   for(const b of ebullets){if(P.alive&&Math.hypot(b.x-P.x,b.y-P.y)<b.r+P.r&&hurt())b.dead=true}
   ebullets=ebullets.filter(b=>!b.dead&&b.y<H+20&&b.y>-40&&b.x>-20&&b.x<W+20);
-  for(const p of pickups){p.t+=dt;p.y+=70*dt;p.x+=Math.sin(p.t*3)*20*dt;if(P.alive&&Math.hypot(p.x-P.x,p.y-P.y)<P.r+18){p.dead=true;collect(p)}}
+  for(const p of pickups){p.t+=dt;p.y+=(clearT>0?35:70)*dt;p.x+=Math.sin(p.t*3)*20*dt;if(P.alive&&Math.hypot(p.x-P.x,p.y-P.y)<P.r+18){p.dead=true;collect(p)}}
   pickups=pickups.filter(p=>!p.dead&&p.y<H+20);
-  if(P.alive&&!queue.length&&!enemies.length){if((clearT+=dt)>1.1)endWave()}
+  if(P.alive&&!queue.length&&!enemies.length){if(clearT===0){for(const b of ebullets)part(b.x,b.y,0,0,.25,10,T.spark,3);ebullets=[]}clearT+=dt;if(clearT>=5||(clearT>=3&&!pickups.length))endWave()}
 }
 function tick(dt){
   for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;const f=Math.exp(-dt*(p.kind===2?1.5:p.kind===4?1.2:2.6));p.vx*=f;p.vy*=f;p.rot+=p.spin*dt;p.life-=dt}
@@ -1088,6 +1088,9 @@ function drawUI(){
     const tw=ctx.measureText(bannerTxt).width;ctx.shadowBlur=u.glow?8:0;ctx.fillStyle=u.acc;ctx.fillRect(W/2-tw/2-64,y-u.bs*.36,44,px?3:2);ctx.fillRect(W/2+tw/2+20,y-u.bs*.36,44,px?3:2);
     ctx.shadowBlur=0;ctx.font=F(px?9:16,u.fb);ctx.fillStyle=u.acc2;ctx.fillText(bannerSub,W/2,y+(px?30:32));ctx.globalAlpha=1;
   }
+  if(state==='play'&&clearT>0&&P.alive){const rem=Math.max(0,Math.ceil((pickups.length?5:3)-clearT)),y=H*.42;ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.globalAlpha=Math.min(1,clearT*3);
+    ctx.font=F(px?16:28);if(u.glow){ctx.shadowColor=u.acc;ctx.shadowBlur=16}ctx.fillStyle=u.txt;ctx.fillText(cwOf(wave)===CH?'Chapter cleared':'Wave cleared',W/2,y);ctx.shadowBlur=0;
+    ctx.font=F(px?9:15,u.fb);ctx.fillStyle=u.acc2;ctx.fillText(pickups.length?`Grab your rewards · next in ${rem}s`:`Next wave in ${rem}s`,W/2,y+(px?26:30));ctx.globalAlpha=1}
   if(hurtFx>0){if(px){ctx.fillStyle='#f83800';const b=sn(12*hurtFx);ctx.fillRect(0,0,W,b);ctx.fillRect(0,H-b,W,b);ctx.fillRect(0,0,b,H);ctx.fillRect(W-b,0,b,H)}
     else{const g=ctx.createRadialGradient(W/2,H/2,H*.25,W/2,H/2,H*.7);g.addColorStop(0,'rgba(255,40,80,0)');g.addColorStop(1,`rgba(255,40,80,${.45*hurtFx})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
 }
@@ -1116,7 +1119,7 @@ function loop(now){
   const dt=Math.min(.033,(now-last)/1000);last=now;clock=now/1000;
   if(transT>0)transT=Math.max(0,transT-dt);
   if(state==='play')update(dt);
-  if(state==='summary'){sumT-=dt;$('#sBar').style.width=Math.max(0,sumT/(cwOf(wave)===5?8:6)*100)+'%';if(sumT<=0)nextWave()}
+  if(state==='summary'){sumT-=dt;$('#sBar').style.width=Math.max(0,sumT/(cwOf(wave)===CH?8:6)*100)+'%';if(sumT<=0)nextWave()}
   if(state!=='pause')tick(dt);
   render();
   requestAnimationFrame(loop);
