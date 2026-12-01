@@ -52,8 +52,16 @@ jobs:
             echo "::error::Missing secrets STARWAKE_KEYSTORE_B64 / STARWAKE_KEYSTORE_PASSWORD (repo Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/starwake.p12"
+          printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/starwake.p12"
           echo "STARWAKE_KEYSTORE=$RUNNER_TEMP/starwake.p12" >> "$GITHUB_ENV"
+          # Fingerprints only (never the secrets), to compare with the files on the owner's Mac.
+          SUM="$(sha256sum "$RUNNER_TEMP/starwake.p12" | cut -c1-16)"
+          SIZE="$(wc -c < "$RUNNER_TEMP/starwake.p12" | tr -d ' ')"
+          echo "::notice title=Signing key check::key sha256 starts ${SUM}, ${SIZE} bytes; password ${#KS_PW} characters"
+          if ! keytool -list -keystore "$RUNNER_TEMP/starwake.p12" -storetype pkcs12 -storepass "$KS_PW" > keytool.log 2>&1; then
+            echo "::error title=Java cannot open the signing key::$(tail -n 3 keytool.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Build the APK
         env:
