@@ -16,12 +16,12 @@ val canSign = keystoreFile.exists() && !keystorePassword.isNullOrEmpty()
 
 android {
     namespace = "com.ashdoc.starwake"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.ashdoc.starwake"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = appVersion
         versionName = "v$appVersion"
     }

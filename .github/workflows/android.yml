@@ -1,9 +1,12 @@
 name: Build Android APK
 
-# Runs when a version tag (v9, v10, ...) is pushed, or by hand from the Actions tab.
+# A version tag (v9, v10, ...) builds the APK and attaches it to that version's release.
+# A push to main that changes the Android app is a test build (downloadable from the run, no release).
 on:
   push:
     tags: ['v*']
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -18,18 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
 
       - name: Work out the version number
         id: ver
@@ -55,7 +58,14 @@ jobs:
       - name: Build the APK
         env:
           STARWAKE_KEYSTORE_PASSWORD: ${{ secrets.STARWAKE_KEYSTORE_PASSWORD }}
-        run: gradle -p android assembleRelease -PappVersion=${{ steps.ver.outputs.num }} --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          if ! gradle -p android assembleRelease -PappVersion=${{ steps.ver.outputs.num }} --no-daemon 2>&1 | tee build.log; then
+            # Build logs need a GitHub login to read; annotations are public, so put the error there.
+            MSG="$( (grep -A 30 'What went wrong' build.log || tail -n 40 build.log) | head -n 45 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+            echo "::error title=Gradle build failed::${MSG}"
+            exit 1
+          fi
 
       - name: Check the APK
         run: |
