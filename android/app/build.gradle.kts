@@ -10,7 +10,7 @@ val appVersion = (project.findProperty("appVersion") as String?)?.toIntOrNull() 
 val signingDir = rootProject.file("signing")
 val keystoreFile: File = System.getenv("STARWAKE_KEYSTORE")?.let { file(it) }
     ?: File(signingDir, "starwake-release.p12")
-val keystorePassword: String? = System.getenv("STARWAKE_KEYSTORE_PASSWORD")
+val keystorePassword: String? = System.getenv("STARWAKE_KEYSTORE_PASSWORD")?.trim()
     ?: File(signingDir, "keystore-password.txt").takeIf { it.exists() }?.readText()?.trim()
 val canSign = keystoreFile.exists() && !keystorePassword.isNullOrEmpty()
 

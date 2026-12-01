@@ -48,6 +48,7 @@ jobs:
           KS_B64: ${{ secrets.STARWAKE_KEYSTORE_B64 }}
           KS_PW: ${{ secrets.STARWAKE_KEYSTORE_PASSWORD }}
         run: |
+          KS_PW="$(printf '%s' "$KS_PW" | tr -d ' \r\n\t')"   # ignore spaces / line breaks picked up when pasting
           if [ -z "$KS_B64" ] || [ -z "$KS_PW" ]; then
             echo "::error::Missing secrets STARWAKE_KEYSTORE_B64 / STARWAKE_KEYSTORE_PASSWORD (repo Settings > Secrets and variables > Actions)."
             exit 1
