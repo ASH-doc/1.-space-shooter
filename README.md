@@ -47,4 +47,5 @@ Each version is a separate commit and has a tag (`v1`, `v2`, …). To see or dow
 | v6 | Chapters grow to 20 waves (100 waves in all), with a 3–5 second pause after each wave to collect rewards |
 | v7 | Every chapter has its own boss designs |
 | v8 | Locked chapters show a preview of their era on the title screen |
-| v9 | Android app: installable APK, offline, full-screen portrait |
+| v9 | Android app project added (its build settings didn't work yet, so there is no APK for this tag) |
+| v10 | **Android app:** installable APK, offline, full-screen portrait. Same game as v8 |
