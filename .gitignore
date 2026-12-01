@@ -1,2 +1,17 @@
 .DS_Store
 _dev/
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/
+
+# Private signing key: never commit (see android/signing/README.md)
+android/signing/*
+!android/signing/README.md
+*.p12
+*.jks
+*.keystore

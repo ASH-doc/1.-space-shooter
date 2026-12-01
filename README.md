@@ -20,9 +20,22 @@ App #1 of **THE 50 Apps**.
 - **Power-ups:** extra guns (spread), double and triple shot, rapid fire, shield, speed, and extra life.
 - **High scores:** saved in your browser.
 
+## Android app
+
+The `apk/` folder holds the Android version, and so does every version on the **Releases** page (right-hand side of the repo page).
+
+**To install it on your phone:**
+1. On the phone, open this repo in the browser. Go to **Releases** and tap **Starwake-vN.apk** to download it, or copy the file from the `apk/` folder to the phone.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to **install unknown apps**.
+3. Tap **Install**, then **Open**. If Google Play Protect warns about an unknown developer, tap **More details → Install anyway**. It warns because the app isn't from the Play Store.
+
+The app runs fully offline: the game and its fonts are inside it. It's locked to portrait and full-screen. **Back** pauses the game, and pressing **Back** twice exits. A newer APK installs over the old one and keeps your high scores.
+
+**How it's built:** `android/` is a small Android app that shows `index.html` full-screen. When a version tag such as `v10` is pushed, GitHub Actions builds the APK automatically (see `.github/workflows/android.yml`) and attaches it to that version's release. The signing key is private and never uploaded; `android/signing/README.md` explains how it reaches the build.
+
 ## Version history
 
-Each version is a separate commit and has a tag (`v1` to `v8`). To see or download an older version on GitHub, click the branch menu, open the **Tags** tab, and choose one.
+Each version is a separate commit and has a tag (`v1`, `v2`, …). To see or download an older version on GitHub, click the branch menu, open the **Tags** tab, and choose one.
 
 | Version | What changed |
 |---------|--------------|
@@ -34,3 +47,4 @@ Each version is a separate commit and has a tag (`v1` to `v8`). To see or downlo
 | v6 | Chapters grow to 20 waves (100 waves in all), with a 3–5 second pause after each wave to collect rewards |
 | v7 | Every chapter has its own boss designs |
 | v8 | Locked chapters show a preview of their era on the title screen |
+| v9 | Android app: installable APK, offline, full-screen portrait |

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- engine flame -->
+    <path android:fillColor="#FF7A2E" android:pathData="M49.5,68 L58.5,68 L54,86 Z" />
+    <path android:fillColor="#FFD166" android:pathData="M51.5,68 L56.5,68 L54,79 Z" />
+    <!-- ship glow outline -->
+    <path android:fillColor="#3A1D7A" android:pathData="M54,24 L81,77 L62,68.5 L54,74 L46,68.5 L27,77 Z" />
+    <!-- ship hull -->
+    <path android:fillColor="#5EE0FF" android:pathData="M54,28 L77,73 L61.5,66 L54,71 L46.5,66 L31,73 Z" />
+    <!-- wing shading -->
+    <path android:fillColor="#2C9BD6" android:pathData="M54,28 L54,71 L46.5,66 L31,73 Z" />
+    <!-- cockpit -->
+    <path android:fillColor="#FF4FD8" android:pathData="M54,41 L57.5,50 L54,57 L50.5,50 Z" />
+</vector>
